@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: taskapp
+  datasource:
+    url: jdbc:postgresql://localhost:5433/todo
+    username: postgres 
+    password: toor
+    driver-class-name: org.postgresql.Driver  
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  cache:
+    type: redis
+  data:
+    redis:
+     host: localhost
+     port: 6379
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
