@@ -1,25 +1,27 @@
 package com.taskapp.taskapp.models;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.io.Serializable;
 import java.time.LocalDate;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotEmpty;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 @Entity
-@Data
+@SuperBuilder
 @AllArgsConstructor
 @NoArgsConstructor
+@Getter
+@Setter
 @Table(name = "todos")
-public class Todo implements Serializable{
+public class Todo extends BaseEntity implements Serializable{
 
  public enum Status {
     INCOMPLETE, COMPLETED, EXPIRED
@@ -29,10 +31,6 @@ public class Todo implements Serializable{
     LOW, MEDIUM, HIGH
  }
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    Long id;
-
     @NotEmpty
     String title;
 
@@ -40,8 +38,10 @@ public class Todo implements Serializable{
 
     LocalDate expirationDate;
 
+    @Enumerated(EnumType.STRING)
     Status status;
 
+    @Enumerated(EnumType.STRING)
     Priority priority;
 
 
