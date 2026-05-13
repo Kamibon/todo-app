@@ -1,8 +1,10 @@
 package com.taskapp.taskapp.models;
 
-import java.time.Instant;
+import java.io.Serializable;
 import java.util.Date;
 
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import jakarta.persistence.EntityListeners;
@@ -10,10 +12,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
@@ -23,24 +24,19 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @EntityListeners(AuditingEntityListener.class)
-public class BaseEntity {
+@Getter
+public class BaseEntity implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @CreatedDate
     private Date createdAt;
 
+    @LastModifiedDate
     private Date updatedAt;
 
-    @PrePersist
-    void onCreate() {
-        createdAt = Date.from(Instant.now());
-    }
-
-    @PreUpdate
-    void onUpdate() {
-        updatedAt = Date.from(Instant.now());
-    }
+    
 }
 

@@ -26,7 +26,7 @@ public class TodoService {
     @CacheEvict(value = "todos", key = "'all'")
     public Todo createTodo(@Valid Todo request) {
         try {
-            Todo created = todoRepository.save(request);
+            Todo created = todoRepository.saveAndFlush(request);
             return created;
         } catch (Exception e) {
             throw e;
