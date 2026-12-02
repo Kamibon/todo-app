@@ -1,27 +1,29 @@
+
 package com.taskapp.taskapp;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import static org.mockito.ArgumentMatchers.any;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.taskapp.taskapp.models.CreateTodoRequest;
 import com.taskapp.taskapp.models.Todo;
+import com.taskapp.taskapp.models.TodoDTO;
+import com.taskapp.taskapp.models.UpdateTodoRequest;
 import com.taskapp.taskapp.repositories.TodoRepository;
 import com.taskapp.taskapp.services.TodoService;
+
+import jakarta.persistence.EntityNotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class TodoServiceTest {
@@ -45,68 +47,136 @@ class TodoServiceTest {
     }
 
     @Test
-    @DisplayName("should create todo")
+    @DisplayName("Should create todo")
     void createTodo() {
-        when(todoRepository.save(any(Todo.class))).thenReturn(todo);
 
-        Todo createdTodo = todoService.createTodo(todo);
+        CreateTodoRequest request = new CreateTodoRequest();
+        request.setTitle("Test Todo");
+        request.setDescription("Test Description");
+        request.setStatus(Todo.Status.INCOMPLETE);
+        request.setPriority(Todo.Priority.MEDIUM);
+
+        when(todoRepository.save(any(Todo.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TodoDTO createdTodo = todoService.createTodo(request);
 
         assertNotNull(createdTodo);
-        assertEquals(todo.getTitle(), createdTodo.getTitle());
-        verify(todoRepository, times(1)).save(any(Todo.class));
+        assertEquals("Test Todo", createdTodo.getTitle());
+        assertEquals("Test Description", createdTodo.getDescription());
+
+        verify(todoRepository).save(any(Todo.class));
     }
 
     @Test
-    @DisplayName("should return list of todos")
+    @DisplayName("Should return list of todos")
     void findAllTodos() {
+
         when(todoRepository.findAll()).thenReturn(List.of(todo));
 
-        List<Todo> todos = todoService.findAllTodos();
+        List<TodoDTO> todos = todoService.findAllTodos();
 
         assertNotNull(todos);
-        assertFalse(todos.isEmpty());
         assertEquals(1, todos.size());
-        verify(todoRepository, times(1)).findAll();
+        assertEquals(todo.getId(), todos.get(0).getId());
+        assertEquals(todo.getTitle(), todos.get(0).getTitle());
+
+        verify(todoRepository).findAll();
     }
 
     @Test
-    @DisplayName("should return todo")
+    @DisplayName("Should return todo by id")
     void findTodoById() {
+
         when(todoRepository.findById(1L)).thenReturn(Optional.of(todo));
 
-        Todo foundTodo = todoService.findTodoById(1L);
+        TodoDTO foundTodo = todoService.findTodoById(1L);
 
         assertNotNull(foundTodo);
         assertEquals(todo.getId(), foundTodo.getId());
         assertEquals(todo.getTitle(), foundTodo.getTitle());
-        verify(todoRepository, times(1)).findById(1L);
+
+        verify(todoRepository).findById(1L);
     }
 
     @Test
-    @DisplayName("should throw exception when todo not found")
+    @DisplayName("Should throw exception when todo is not found")
     void findTodoByIdWithException() {
+
         when(todoRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class, () -> todoService.findTodoById(1L));
-        verify(todoRepository, times(1)).findById(1L);
+        assertThrows(
+                EntityNotFoundException.class,
+                () -> todoService.findTodoById(1L));
+
+        verify(todoRepository).findById(1L);
     }
 
     @Test
-    @DisplayName("should delete todo")
+    @DisplayName("Should update todo")
+    void updateTodo() {
+
+        UpdateTodoRequest request = new UpdateTodoRequest();
+        request.setTitle("Updated Todo");
+        request.setDescription("Updated Description");
+        request.setStatus(Todo.Status.COMPLETED);
+
+        when(todoRepository.findById(1L)).thenReturn(Optional.of(todo));
+        when(todoRepository.save(any(Todo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TodoDTO updatedTodo = todoService.updateTodo(1L, request);
+
+        assertNotNull(updatedTodo);
+        assertEquals("Updated Todo", updatedTodo.getTitle());
+        assertEquals("Updated Description", updatedTodo.getDescription());
+        assertEquals(Todo.Status.COMPLETED, updatedTodo.getStatus());
+
+        verify(todoRepository).findById(1L);
+        verify(todoRepository).save(any(Todo.class));
+    }
+
+    @Test
+    @DisplayName("Should throw exception when updating a nonexistent todo")
+    void updateTodoWithException() {
+
+        UpdateTodoRequest request = new UpdateTodoRequest();
+        request.setTitle("Updated Todo");
+        request.setDescription("Updated Description");
+        request.setStatus(Todo.Status.COMPLETED);
+
+        when(todoRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(
+                EntityNotFoundException.class,
+                () -> todoService.updateTodo(1L, request));
+
+        verify(todoRepository).findById(1L);
+        verify(todoRepository, never()).save(any(Todo.class));
+    }
+
+    @Test
+    @DisplayName("Should delete todo")
     void deleteTodo() {
-        when(todoRepository.existsById(1L)).thenReturn(true);
+
+        when(todoRepository.findById(1L)).thenReturn(Optional.of(todo));
 
         todoService.deleteTodo(1L);
 
-        verify(todoRepository, times(1)).deleteById(1L);
+        verify(todoRepository).findById(1L);
+        verify(todoRepository).delete(todo);
     }
 
     @Test
-    @DisplayName("should throw error when todo not found")
-    void deleteTodoWithError() {
-        when(todoRepository.existsById(1L)).thenReturn(false);
+    @DisplayName("Should throw exception when deleting a nonexistent todo")
+    void deleteTodoWithException() {
 
-        assertThrows(Error.class, () -> todoService.deleteTodo(1L));
-        verify(todoRepository, times(0)).deleteById(1L);
+        when(todoRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(
+                EntityNotFoundException.class,
+                () -> todoService.deleteTodo(1L));
+
+        verify(todoRepository).findById(1L);
+        verify(todoRepository, never()).delete(any(Todo.class));
     }
 }

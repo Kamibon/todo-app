@@ -8,6 +8,15 @@ import com.taskapp.taskapp.models.TodoDTO;
 @Mapper(componentModel = "spring")
 public interface TodoMapper {
 
-    TodoDTO toDto(Todo todo);
+    public static TodoDTO toDto(Todo todo){
+        TodoDTO dto = new TodoDTO();
+        dto.setId(todo.getId());
+        dto.setTitle(todo.getTitle());
+        dto.setDescription(todo.getDescription());
+        dto.setExpirationDate(todo.getExpirationDate());
+        dto.setStatus(todo.getStatus());
+        return dto;
+        
+    };
 
 }

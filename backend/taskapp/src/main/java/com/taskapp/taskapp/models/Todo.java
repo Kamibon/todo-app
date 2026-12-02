@@ -31,7 +31,6 @@ public class Todo extends BaseEntity implements Serializable{
     LOW, MEDIUM, HIGH
  }
 
-    @NotEmpty
     String title;
 
     String description;

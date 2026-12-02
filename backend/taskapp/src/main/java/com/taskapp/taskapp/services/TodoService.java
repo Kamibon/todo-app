@@ -1,75 +1,91 @@
+
 package com.taskapp.taskapp.services;
 
 import java.util.List;
 
-import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import com.taskapp.taskapp.mappers.TodoMapper;
+import com.taskapp.taskapp.models.CreateTodoRequest;
+import com.taskapp.taskapp.models.UpdateTodoRequest;
 import com.taskapp.taskapp.models.Todo;
+import com.taskapp.taskapp.models.TodoDTO;
 import com.taskapp.taskapp.repositories.TodoRepository;
 
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Service
 @Validated
+@Transactional(readOnly = true)
 public class TodoService {
 
-    TodoRepository todoRepository;
+    private final TodoRepository todoRepository;
 
-    private final CacheManager cacheManager;
+    @CacheEvict(value = "todos", allEntries = true)
+    @Transactional
+    public TodoDTO createTodo(@Valid CreateTodoRequest request) {
 
-    @CacheEvict(value = "todos", key = "'all'")
-    public Todo createTodo(@Valid Todo request) {
-        try {
-            Todo created = todoRepository.saveAndFlush(request);
-            return created;
-        } catch (Exception e) {
-            throw e;
-        }
+        Todo todo = Todo.builder()
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .expirationDate(request.getExpirationDate())
+                .status(request.getStatus())
+                .priority(request.getPriority())
+                .build();
+
+        Todo created = todoRepository.save(todo);
+
+        return TodoMapper.toDto(created);
     }
 
     @Cacheable(value = "todos", key = "'all'")
-    public List<Todo> findAllTodos() {
-        return todoRepository.findAll();
+    public List<TodoDTO> findAllTodos() {
+
+        return todoRepository.findAll()
+                .stream()
+                .map(TodoMapper::toDto)
+                .toList();
     }
 
-    @Cacheable("todos")
-    public Todo findTodoById(Long id) {
-        try {
-            return todoRepository.findById(id).orElseThrow();
-        } catch (Exception e) {
-            throw e;
-        }
+    @Cacheable(value = "todos", key = "#id")
+    public TodoDTO findTodoById(Long id) {
+
+        Todo todo = todoRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Todo not found"));
+
+        return TodoMapper.toDto(todo);
     }
 
     @CacheEvict(value = "todos", allEntries = true)
-    public Todo updateTodo(Long id, @Valid Todo todo) {
+    @Transactional
+    public TodoDTO updateTodo(Long id, @Valid UpdateTodoRequest request) {
 
-        Todo todoToEdit = todoRepository.findById(id).orElseThrow(() -> new RuntimeException("Todo not found"));
-        todoToEdit.setTitle(todo.getTitle());
-        todoToEdit.setDescription(todo.getDescription());
-        todoToEdit.setStatus(todo.getStatus());
+        Todo todo = todoRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Todo not found"));
 
-        return todoRepository.save(todoToEdit);
+        todo.setTitle(request.getTitle());
+        todo.setDescription(request.getDescription());
+        todo.setStatus(request.getStatus());
 
+        Todo updated = todoRepository.save(todo);
+
+        return TodoMapper.toDto(updated);
     }
 
+    @CacheEvict(value = "todos", allEntries = true)
+    @Transactional
     public void deleteTodo(Long id) {
-        try {
-            Boolean exists = todoRepository.existsById(id);
-            if (!exists) {
-                throw new Error("Todo not found");
-            }
-            todoRepository.deleteById(id);
-            cacheManager.getCache("todos").evict(id);
-            cacheManager.getCache("todos").evict("all");
-        } catch (Exception e) {
-            throw e;
-        }
+
+        Todo todo = todoRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Todo not found"));
+
+        todoRepository.delete(todo);
     }
 }
